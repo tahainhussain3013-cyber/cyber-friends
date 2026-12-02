@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>সাইবার বন্ধুরা</title>
+  <style>
+    body { font-family: sans-serif; margin: 15px; background: #f4f6f9; color: #222; }
+    header { background: #1a73e8; color: white; padding: 15px; border-radius: 8px; text-align: center; }
+    div[id$="-section"] { background: white; padding: 15px; margin-top: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+    input { padding: 8px; margin: 5px 0; width: 92%; border: 1px solid #ccc; border-radius: 4px; }
+    button { padding: 8px 12px; margin: 5px 4px 5px 0; border: none; border-radius: 4px; background: #1a73e8; color: white; cursor: pointer; }
+    button:disabled { background: #4caf50; }
+    .user-card { background: #eef4ff; padding: 10px; margin-top: 8px; border-left: 4px solid #1a73e8; border-radius: 4px; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>সাইবার বন্ধুরা</h1>
+    <p>একসাথে শিখি, একসাথে গড়ি নিরাপদ ডিজিটাল পথ</p>
+  </header>
+
+  <main>
+    <div id="auth-section">
+      <h2>User Account</h2>
+      <input type="email" id="email" placeholder="Email">
+      <input type="password" id="password" placeholder="Password">
+      <br>
+      <button type="button" id="register-btn">Register</button>
+      <button type="button" id="login-btn">Login</button>
+      
+      <p id="login-location-status" style="color: red; font-weight: bold;">Location Permission: Not granted yet</p>
+      <button type="button" id="grant-login-location-btn">Allow Location for Login</button>
+    </div>
+
+    <div id="freelancing-section">
+      <h2>Freelancing Tracks</h2>
+      <p><strong>বিশেষ অফার:</strong> আমাদের প্ল্যাটফর্মে প্রতিটি কাজ সম্পূর্ণ <strong>বিনামূল্যে (Free)</strong> শেখানো হয়!</p>
+      <ul>
+        <li><strong>Graphic Design:</strong> ফ্রি প্রশিক্ষণ | মজুরি: ৫০ টাকা (প্রতি ফটো এডিট)</li>
+        <li><strong>Video Editing:</strong> ফ্রি প্রশিক্ষণ | মজুরি: ১০০ টাকা (প্রতি ভিডিও এডিট)</li>
+        <li><strong>Web Development:</strong> ফ্রি প্রশিক্ষণ | মজুরি: ৫০০ - ২০০০ টাকা (প্রজেক্ট অনুযায়ী)</li>
+        <li><strong>Digital Marketing:</strong> ফ্রি প্রশিক্ষণ | মজুরি: ১৫০ টাকা (প্রতি ক্যাম্পেইন)</li>
+        <li><strong>Data Entry:</strong> ফ্রি প্রশিক্ষণ | মজুরি: ৮০ টাকা (প্রতি ফাইল)</li>
+      </ul>
+    </div>
+
+    <div id="location-section">
+      <h2>Friend Location Sharing</h2>
+      <p id="location-status">Status: Location sharing is off</p>
+      <button type="button" id="allow-location-btn">Allow Location Sharing</button>
+      <button type="button" id="stop-location-btn">Stop Sharing</button>
+    </div>
+
+    <div id="admin-section">
+      <h2>Admin Dashboard</h2>
+      <p id="admin-note">শুধুমাত্র অ্যাডমিন পাসওয়ার্ড দিয়ে অনুমোদিত হলেই ব্যবহারকারীদের লাইভ লোকেশন দেখা যাবে।</p>
+      <input type="password" id="admin-password" placeholder="Admin Password">
+      <button type="button" id="admin-login-btn">Admin Login</button>
+      <div id="approved-locations-list"></div>
+    </div>
+  </main>
+
+  <script>
+    let isLocationGranted = false;
+    let currentLocation = null;
+    let isLoggedIn = false;
+    let loggedInEmail = "";
+
+    const grantLocationBtn = document.getElementById('grant-login-location-btn');
+    const locationStatus = document.getElementById('login-location-status');
+
+    grantLocationBtn.addEventListener('click', function () {
+      if ("geolocation" in navigator) {
+        locationStatus.textContent = "Location Permission: লোকেশন যাচাই করা হচ্ছে...";
+        navigator.geolocation.watchPosition(
+          function (position) {
+            isLocationGranted = true;
+            currentLocation = {
+              latitude: position.coords.latitude,
+              longitude: position.coords.longitude,
+              time: new Date().toLocaleTimeString()
+            };
+            locationStatus.textContent = "Location Permission: Granted (লাইভ ট্র্যাকিং সচল)";
+            locationStatus.style.color = "green";
+            grantLocationBtn.disabled = true;
+
+            if (isLoggedIn && loggedInEmail) {
+              sendLocationToServer(loggedInEmail, currentLocation);
+            }
+          },
+          function (error) {
+            isLocationGranted = false;
+            locationStatus.textContent = "Location Permission: Denied (লগইন করতে লোকেশন দিন)";
+            locationStatus.style.color = "red";
+          },
+          { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
+        );
+      } else {
+        locationStatus.textContent = "ব্রাউজার লোকেশন সাপোর্ট করে না।";
+      }
+    });
+
+    function sendLocationToServer(email, loc) {
+      fetch('/api/update-location', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: email,
+          latitude: loc.latitude,
+          longitude: loc.longitude,
+          time: loc.time
+        })
+      }).catch(err => console.error(err));
+    }
+
+    document.getElementById('login-btn').addEventListener('click', function () {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value.trim();
+
+      if (!email || !password) {
+        alert("দয়া করে ইমেইল এবং পাসওয়ার্ড লিখুন।");
+        return;
+      }
+      if (!isLocationGranted || !currentLocation) {
+        alert("লগইন আটকে দেওয়া হয়েছে! আগে 'Allow Location for Login' বাটনে ক্লিক করে লোকেশন অনুমতি দিন।");
+        return;
+      }
+
+      isLoggedIn = true;
+      loggedInEmail = email;
+      sendLocationToServer(loggedInEmail, currentLocation);
+      document.getElementById('location-status').textContent = "Status: Live location sharing is ACTIVE";
+      alert("লগইন সফল! আপনার লাইভ লোকেশন এখন সুরক্ষিতভাবে শেয়ার হচ্ছে।");
+    });
+
+    let adminRefreshInterval = null;
+    document.getElementById('admin-login-btn').addEventListener('click', function () {
+      const adminPass = document.getElementById('admin-password').value;
+      if (!adminPass) {
+        alert("অ্যাডমিন পাসওয়ার্ড দিন।");
+        return;
+      }
+      fetchAdminLocations(adminPass);
+      if (adminRefreshInterval) clearInterval(adminRefreshInterval);
+      adminRefreshInterval = setInterval(() => fetchAdminLocations(adminPass), 5000);
+    });
+
+    async function fetchAdminLocations(adminPass) {
+      const locationsList = document.getElementById('approved-locations-list');
+      try {
+        const response = await fetch('/api/admin/locations', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password: adminPass })
+        });
+        const data = await response.json();
+
+        if (!data.authorized) {
+          clearInterval(adminRefreshInterval);
+          locationsList.innerHTML = `<p style='color:red;'>${data.message}</p>`;
+          return;
+        }
+        if (data.locations.length === 0) {
+          locationsList.innerHTML = "<p style='color:green;'>অ্যাডমিন অনুমোদিত! বর্তমানে কোনো ব্যবহারকারী অনলাইনে নেই।</p>";
+          return;
+        }
+
+        let html = "<h3 style='color:green;'>সক্রিয় ব্যবহারকারীদের লাইভ লোকেশন:</h3>";
+        data.locations.forEach(user => {
+          const mapUrl = `https://google.com{user.latitude},${user.longitude}`;
+          html += `
+            <div class="user-card">
+              <strong>ইমেইল:</strong> ${user.email}<br>
+              <strong>অবস্থান (Lat, Lng):</strong> ${user.latitude}, ${user.longitude}<br>
+              <strong>সর্বশেষ আপডেট:</strong> ${user.lastUpdated}<br>
+              <a href="${mapUrl}" target="_blank">📍 Google Maps-এ লাইভ অবস্থান দেখুন</a>
+            </div>
+          `;
+        });
+        locationsList.innerHTML = html;
+      } catch (err) {
+        locationsList.innerHTML = "<p style='color:red;'>সার্ভারের সাথে সংযোগ বিচ্ছিন্ন হয়েছে।</p>";
+      }
+    }
+  </script>
+</body>
+</html>
